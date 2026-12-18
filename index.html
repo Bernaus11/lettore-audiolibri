@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lettore audiolibri</title>
+<meta name="description" content="Carica un libro in PDF, EPUB o TXT e ascoltalo letto ad alta voce, con un narratore e voci diverse per i dialoghi. Le voci funzionano dentro l'app, anche offline.">
+<meta name="theme-color" content="#2b0f17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Audiolibri">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151012);--ink:light-dark(#1d1416,#f4eeee);--mute:light-dark(#6e6265,#b4a8aa);
+--line:light-dark(#eee5e3,#2e2528);--card:light-dark(#faf5f4,#1f181a);
+--or:light-dark(#f2542d,#d9471f);--oink:#1c0905;--wine:#2b0f17;--yel:#ffcf3a;
+--hi:light-dark(#fff0c2,#3a2f14);--dlg:light-dark(#a3300f,#ff9e7c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.05;margin:0 0 .4em;font-weight:700}
+h2{font-size:28px}
+p{margin:0 0 1em}
+small{display:block;color:var(--mute);font-size:14px;line-height:1.4}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left))}
+button,.btn,select,input{font:inherit;color:inherit}
+button,.btn{min-height:44px;border-radius:999px;border:0;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;background:var(--card);text-decoration:none}
+.btn{background:var(--oink);color:#fff}
+.ghost{background:transparent;border:1.5px solid currentColor}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:currentColor;flex:none}
+[hidden]{display:none!important}
+
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:64px;gap:12px;flex-wrap:wrap}
+.brand{font-family:Literata,Georgia,serif;font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px;background:none;padding:0}
+.brand i{width:28px;height:28px;border-radius:50%;background:var(--or);display:inline-block}
+.top nav{display:flex;gap:8px;flex-wrap:wrap}
+.top .btn{background:var(--or);color:var(--oink)}
+
+.hero{background:var(--or);color:var(--oink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:center;padding-block:48px 56px}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.lead{font-size:18px;max-width:34em}
+.drop{margin-top:26px;border:2px dashed rgba(28,9,5,.45);border-radius:22px;padding:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.drop.over{background:rgba(255,255,255,.3);border-style:solid}
+.drop strong{font-size:18px;width:100%}
+.drop .ghost{border-color:var(--oink);color:var(--oink)}
+.load{margin-top:16px;font-weight:600}
+.load .bar{margin-top:8px}
+.art svg{width:100%;height:auto;display:block}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr);padding-block:28px 40px}.art{order:-1;max-width:360px}}
+
+.sec{padding-block:44px 8px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+.bk{display:flex;flex-direction:column;gap:10px}
+.cov{aspect-ratio:3/4;border-radius:6px 14px 14px 6px;padding:18px 16px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:Literata,Georgia,serif;cursor:pointer;border:0;text-align:left;align-items:stretch;box-shadow:inset 8px 0 0 rgba(0,0,0,.18)}
+.cov b{font-size:21px;line-height:1.12;overflow-wrap:anywhere}
+.cov span{font-family:Figtree,sans-serif;font-size:14px;opacity:.85}
+.bk .bar{height:6px}
+.bk .acts{display:flex;gap:8px;flex-wrap:wrap}
+.bk .acts button{min-height:40px;padding:0 14px;font-size:15px}
+.empty{grid-column:1/-1;color:var(--mute);border:1.5px dashed var(--line);border-radius:16px;padding:24px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;padding-bottom:56px}
+.tips div{border-top:4px solid var(--or);padding-top:12px}
+.tips b{display:block;font-size:17px;margin-bottom:4px}
+
+.bar{height:8px;background:rgba(127,100,100,.22);border-radius:9px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--or);width:0;transition:width .3s}
+.band .bar,.hero .bar{background:rgba(28,9,5,.18)}.band .bar i,.hero .bar i{background:var(--oink)}
+
+.band{background:var(--or);color:var(--oink);padding:26px 0 22px}
+.band h1{font-size:clamp(28px,4.4vw,46px);margin-bottom:.15em}
+.band .au{font-weight:600;margin:0 0 6px}
+.band .ch{font-size:18px;margin:0}
+.prog{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:600;font-size:15px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:44px;padding-block:32px 170px}
+.text{font-family:Literata,Georgia,serif;font-size:19px;line-height:1.72;max-width:40em}
+.text h2{font-size:30px;margin:0 0 .8em}
+.text p{margin:0 -10px .8em;padding:4px 10px;border-radius:8px;cursor:pointer;transition:background .2s}
+.text p:hover{background:var(--card)}
+.text p.on{background:var(--hi)}
+.text .d{color:var(--dlg)}
+.text .now{text-decoration:underline;text-decoration-color:var(--or);text-decoration-thickness:3px;text-underline-offset:5px}
+.side{align-self:start}
+@media(min-width:901px){.side{position:sticky;top:16px}.pane{max-height:calc(100vh - 220px);overflow:auto}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr);gap:28px}.side{order:-1}.pane{max-height:55vh;overflow:auto}.side.shut .pane{display:none}.side.shut .tabs [aria-selected=true]{border-bottom-color:transparent;color:var(--mute)}}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border-radius:0;border-bottom:3px solid transparent;color:var(--mute);padding:0 12px;flex:none}
+.tabs [aria-selected=true]{color:var(--ink);border-bottom-color:var(--or)}
+.pane{padding:14px 2px}
+.caps button{display:flex;width:100%;justify-content:space-between;gap:12px;border-radius:10px;background:none;text-align:left;font-weight:500;padding:8px 10px}
+.caps button:hover{background:var(--card)}
+.caps button.on{background:var(--hi);font-weight:700}
+.caps small{flex:none}
+.cast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cast b{font-size:16px}
+.cast select{grid-column:1/-1}
+.cast .pt{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.cast .pt input{flex:1}
+.cast button{min-height:40px;padding:0 14px;font-size:14px}
+select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%}
+input[type=range]{accent-color:var(--or);min-height:32px;width:100%}
+input[type=checkbox],input[type=radio]{accent-color:var(--or);width:20px;height:20px;margin:2px 0 0;flex:none}
+.opt,.sw{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer}
+.row{display:block;padding:10px 0;font-weight:600}
+.row select,.row input{margin-top:6px}
+fieldset{border:0;padding:0;margin:0 0 6px}
+legend{font-weight:700;padding:0;margin-bottom:2px}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px;margin:12px 0}
+.qual{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 24px;max-width:46em;border-left:4px solid var(--or)}
+.qual span{flex:1 1 280px}
+.qual button{background:var(--or);color:var(--oink)}
+.qual .bar{flex:1 1 100%}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pv button{min-height:40px;padding:0 14px;font-size:14px}
+.pv .bar{grid-column:1/-1;height:6px}
+
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--wine);color:#fff;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+.dock .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"now ctl rt";align-items:center;gap:10px 16px}
+.now{grid-area:now;line-height:1.3}
+.now small{color:#e9c9cf;font-size:13px}
+.now b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{grid-area:ctl;display:flex;gap:6px;align-items:center}
+.ctl button{width:44px;padding:0;background:rgba(255,255,255,.1);color:#fff}
+.ctl .play{width:60px;height:60px;background:var(--yel);color:var(--wine)}
+.ctl .play svg{width:28px;height:28px}
+.ctl .play.wait svg{opacity:.35}
+.rt{grid-area:rt;display:flex;gap:8px;justify-content:flex-end}
+.dock select{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:999px;width:auto;padding:0 12px}
+.dock option{color:#000;background:#fff}
+@media(max-width:720px){.dock .wrap{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"now rt" "ctl ctl"}.ctl{justify-content:center}.rt select{padding:0 8px}}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:9;max-width:min(560px,92vw);font-weight:500}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="brand" id="bHome"><i></i>Lettore audiolibri</button>
+  <nav><button class="ghost" id="bInst" hidden>Installa l'app</button><button class="ghost" id="bLib">Libreria</button><label class="btn" for="file">Apri libro</label></nav>
+</div></header>
+<input type="file" id="file" accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain" hidden>
+
+<main id="home">
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>I tuoi libri, letti ad alta voce come un audiolibro</h1>
+      <p class="lead">Carica un PDF, un EPUB o un file di testo. Un narratore legge il racconto e i personaggi possono parlare con voci diverse, con le pause e il tono giusti.</p>
+      <div class="drop" id="drop">
+        <strong>Trascina qui il tuo libro</strong>
+        <label class="btn" for="file">Scegli un file</label>
+        <button class="ghost" id="bDemo">Ascolta un racconto di prova</button>
+      </div>
+      <div class="load" id="load" hidden><span id="loadT">Preparo il libro…</span><div class="bar"><i id="loadB"></i></div></div>
+    </div>
+    <figure class="art" aria-hidden="true" style="margin:0">
+      <svg viewBox="0 0 480 400">
+        <circle cx="240" cy="200" r="170" fill="#fff" opacity=".16"/>
+        <g fill="none" stroke="#1c0905" stroke-width="5" stroke-linecap="round" opacity=".55">
+          <path d="M170 236a95 95 0 0 1 140 0"/><path d="M140 206a138 138 0 0 1 200 0"/><path d="M110 176a180 180 0 0 1 260 0"/>
+        </g>
+        <g stroke="#1c0905" stroke-width="5" stroke-linejoin="round">
+          <path d="M240 300c-50-26-110-30-176-18v66c66-12 126-8 176 18z" fill="#fff"/>
+          <path d="M240 300c50-26 110-30 176-18v66c-66-12-126-8-176 18z" fill="#fff"/>
+        </g>
+        <g stroke="#1c0905" stroke-width="3.5" stroke-linecap="round" opacity=".55">
+          <path d="M92 300c40-6 78-4 120 8M92 318c40-6 78-4 120 8M92 336c34-5 66-3 100 6"/>
+          <path d="M268 308c42-12 80-14 120-8M268 326c42-12 80-14 120-8M288 342c34-9 66-11 100-6"/>
+        </g>
+        <g stroke="#1c0905" stroke-width="5" stroke-linejoin="round">
+          <path d="M62 96h120a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16h-62l-22 22v-22H62a16 16 0 0 1-16-16v-44a16 16 0 0 1 16-16z" fill="#ffcf3a"/>
+          <path d="M292 40h126a16 16 0 0 1 16 16v44a16 16 0 0 1-16 16h-34v22l-22-22h-70a16 16 0 0 1-16-16V56a16 16 0 0 1 16-16z" fill="#2b0f17"/>
+          <path d="M300 152h100a16 16 0 0 1 16 16v36a16 16 0 0 1-16 16h-60l-18 18v-18h-22a16 16 0 0 1-16-16v-36a16 16 0 0 1 16-16z" fill="#fff"/>
+        </g>
+        <g fill="#1c0905"><rect x="74" y="124" width="8" height="20" rx="4"/><rect x="90" y="114" width="8" height="40" rx="4"/><rect x="106" y="120" width="8" height="28" rx="4"/><rect x="122" y="108" width="8" height="52" rx="4"/><rect x="138" y="118" width="8" height="32" rx="4"/><rect x="154" y="126" width="8" height="16" rx="4"/><rect x="170" y="122" width="8" height="24" rx="4"/></g>
+        <g fill="#ffcf3a"><rect x="306" y="66" width="8" height="24" rx="4"/><rect x="322" y="56" width="8" height="44" rx="4"/><rect x="338" y="62" width="8" height="32" rx="4"/><rect x="354" y="52" width="8" height="52" rx="4"/><rect x="370" y="64" width="8" height="28" rx="4"/><rect x="386" y="60" width="8" height="36" rx="4"/><rect x="402" y="70" width="8" height="16" rx="4"/></g>
+        <g fill="#f2542d"><rect x="314" y="178" width="8" height="16" rx="4"/><rect x="330" y="170" width="8" height="32" rx="4"/><rect x="346" y="174" width="8" height="24" rx="4"/><rect x="362" y="166" width="8" height="40" rx="4"/><rect x="378" y="174" width="8" height="24" rx="4"/><rect x="394" y="178" width="8" height="16" rx="4"/></g>
+      </svg>
+    </figure>
+  </div></section>
+
+  <section class="wrap sec" id="libSec">
+    <h2>La tua libreria</h2>
+    <p class="note" id="stNote" hidden></p>
+    <div class="lib" id="lib"></div>
+  </section>
+
+  <section class="wrap sec">
+    <h2>Per un ascolto migliore</h2>
+    <div class="tips">
+      <div><b>Voci integrate</b>Paola e Riccardo sono voci neurali che funzionano dentro l'app, su qualsiasi browser. Si scaricano una volta sola, circa 90 MB in tutto, e poi funzionano anche senza internet.</div>
+      <div><b>Un narratore e i personaggi</b>Con «Voci diverse per i dialoghi» le battute tra virgolette o dopo il trattino hanno un'altra voce. Nella scheda Voci scegli voce e tono per ciascuno.</div>
+      <div><b>Installala come app</b>Su iPhone: in Safari tocca Condividi › Aggiungi alla schermata Home. Su Android e PC: menu del browser › Installa app. Così le voci scaricate restano al sicuro.</div>
+      <div><b>PDF e EPUB</b>I PDF devono contenere testo vero, non pagine scansionate. Gli EPUB protetti da DRM non si possono aprire. Per i file Kindle, convertili prima in EPUB.</div>
+    </div>
+  </section>
+</main>
+
+<main id="player" hidden>
+  <section class="band"><div class="wrap">
+    <p class="au" id="pAu"></p>
+    <h1 id="pTi"></h1>
+    <p class="ch" id="pCh"></p>
+    <div class="prog"><div class="bar"><i id="pBar"></i></div><span id="pPct"></span></div>
+  </div></section>
+  <div class="wrap grid">
+    <div><div class="note qual" id="dl" hidden><span id="dlT"></span><div class="bar"><i id="dlB"></i></div></div><div class="note qual" id="qual" hidden></div><article class="text" id="text"></article></div>
+    <aside class="side shut">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-t="cap" aria-selected="true">Capitoli</button>
+        <button role="tab" data-t="voc" aria-selected="false">Voci</button>
+        <button role="tab" data-t="set" aria-selected="false">Impostazioni</button>
+      </div>
+      <div class="pane caps" id="t-cap"></div>
+      <div class="pane" id="t-voc" hidden><div id="cast"></div></div>
+      <div class="pane" id="t-set" hidden>
+        <fieldset>
+          <legend>Motore delle voci</legend>
+          <label class="opt" id="oPv"><input type="radio" name="eng" value="piper" id="ePv"><span><b>Voci integrate</b><small>Voci naturali che funzionano dentro l'app, uguali su ogni dispositivo. Si scaricano una volta, poi vanno anche offline.</small></span></label>
+          <label class="opt"><input type="radio" name="eng" value="device" id="eDev"><span><b>Voci del dispositivo</b><small>Nessun download. La qualità dipende dal computer o dal telefono.</small></span></label>
+        </fieldset>
+        <div id="pvBox"></div>
+        <label class="row">Lingua del libro
+          <select id="sLang"><option value="it">Italiano</option><option value="en">Inglese</option><option value="fr">Francese</option><option value="es">Spagnolo</option><option value="de">Tedesco</option><option value="pt">Portoghese</option></select>
+        </label>
+        <label class="sw"><input type="checkbox" id="sMulti"><span><b>Voci diverse per i dialoghi</b><small>Il narratore legge il racconto; le battute tra virgolette o dopo il trattino hanno un'altra voce.</small></span></label>
+        <label class="row">Pausa tra i paragrafi <input type="range" id="sGap" min="0" max="1500" step="50"></label>
+        <label class="sw"><input type="checkbox" id="sFollow"><span><b>Segui il testo</b><small>La pagina scorre da sola mentre ascolti.</small></span></label>
+        <p style="margin:18px 0 4px"><button class="ghost" id="bDbg">Copia diagnostica</button></p>
+        <small>Se qualcosa non funziona, premi qui e incolla il testo nella chat con Claude.</small>
+        <textarea id="dbgOut" readonly hidden style="width:100%;height:160px;margin-top:10px;font:12px/1.4 monospace;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px"></textarea>
+      </div>
+    </aside>
+  </div>
+  <div class="dock"><div class="wrap">
+    <div class="now"><small id="dWho">Narratore</small><b id="dCh"></b></div>
+    <div class="ctl">
+      <button id="bPrevC" aria-label="Capitolo precedente" title="Capitolo precedente"><svg class="i" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="bBack" aria-label="Paragrafo precedente" title="Paragrafo precedente"><svg class="i" viewBox="0 0 24 24"><path d="M11 6v12l-8-6zM21 6v12l-8-6z"/></svg></button>
+      <button id="bPlay" class="play" aria-label="Ascolta"><svg class="i" viewBox="0 0 24 24" id="icPlay"><path d="M7 4l14 8-14 8z"/></svg><svg class="i" viewBox="0 0 24 24" id="icPause" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <button id="bFwd" aria-label="Paragrafo successivo" title="Paragrafo successivo"><svg class="i" viewBox="0 0 24 24"><path d="M13 6v12l8-6zM3 6v12l8-6z"/></svg></button>
+      <button id="bNextC" aria-label="Capitolo successivo" title="Capitolo successivo"><svg class="i" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="rt">
+      <select id="dRate" aria-label="Velocità"><option value="0.8">0,8×</option><option value="0.9">0,9×</option><option value="1">1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select>
+      <select id="dSleep" aria-label="Timer di spegnimento"><option value="0">Timer: no</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="ch">Fine capitolo</option></select>
+    </div>
+  </div></div>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
